@@ -1,0 +1,589 @@
+{
+  "name": "Практика 7.2 — еженедельная статистика GitHub",
+  "nodes": [
+    {
+      "name": "Monday 09:00 MSK",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        -120
+      ],
+      "id": "3e0201a4-a49d-4937-a6ea-41d101ff1097",
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 9 * * MON"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Manual test",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        120
+      ],
+      "id": "ad1b7129-e9e0-40ec-97c0-2df0a26334a0",
+      "parameters": {}
+    },
+    {
+      "name": "Define reporting window",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ],
+      "id": "4acc8652-a047-475a-b084-3925a2d8073e",
+      "parameters": {
+        "jsCode": "const input = $input.first().json;\nconst repository = 'pikmi064/ITMOv2';\nconst now = $now.setZone('Europe/Moscow');\nconst currentMonday = now.startOf('week');\nconst requested = input.previewWeek;\nlet start = currentMonday.minus({ weeks: 1 });\nif (requested !== undefined) {\n  const date = typeof requested === 'string' && requested.match(/^(\\d{4})-(\\d{2})-(\\d{2})$/);\n  if (!date) throw new Error('previewWeek must use YYYY-MM-DD format');\n  const [, year, month, day] = date.map(Number);\n  start = currentMonday.set({ year, month, day }).startOf('day');\n  if (!start.isValid || start.weekday !== 1 || start > currentMonday || start.toISODate() !== requested) {\n    throw new Error('previewWeek must be a Monday in YYYY-MM-DD format and cannot be in the future');\n  }\n}\nconst exclusiveEnd = start.plus({ weeks: 1 });\nconst effectiveEnd = exclusiveEnd > now ? now : exclusiveEnd;\nreturn [{ json: {\n  repository,\n  weekStart: start.toISODate(),\n  previousWeek: start.minus({ weeks: 1 }).toISODate(),\n  periodEnd: exclusiveEnd.minus({ days: 1 }).toISODate(),\n  range: start.toUTC().toISO({ suppressMilliseconds: true }) + '..' +\n    effectiveEnd.startOf('second').minus({ seconds: 1 }).toUTC().toISO({ suppressMilliseconds: true }),\n  isPreview: Boolean(requested),\n  partial: exclusiveEnd > now,\n} }];"
+      }
+    },
+    {
+      "name": "Find opened issues",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        490,
+        0
+      ],
+      "id": "c29a345e-cd93-45b4-940b-b893fa2fa246",
+      "parameters": {
+        "url": "https://api.github.com/search/issues",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            }
+          ]
+        },
+        "options": {
+          "pagination": {
+            "pagination": {
+              "paginationMode": "responseContainsNextURL",
+              "nextURL": "={{ ($response.headers.link || '').match(/<([^>]+)>; rel=\"next\"/)?.[1] }}",
+              "paginationCompleteWhen": "other",
+              "completeExpression": "={{ !/<[^>]+>; rel=\"next\"/.test($response.headers.link || '') }}"
+            }
+          }
+        },
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "={{ 'repo:' + $('Define reporting window').first().json.repository + ' is:issue created:' + $('Define reporting window').first().json.range }}"
+            },
+            {
+              "name": "per_page",
+              "value": "100"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Find closed issues",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "executeOnce": true,
+      "position": [
+        720,
+        0
+      ],
+      "id": "61693617-4a98-4c15-ad6b-d1c3a9329f5e",
+      "parameters": {
+        "url": "https://api.github.com/search/issues",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            }
+          ]
+        },
+        "options": {
+          "pagination": {
+            "pagination": {
+              "paginationMode": "responseContainsNextURL",
+              "nextURL": "={{ ($response.headers.link || '').match(/<([^>]+)>; rel=\"next\"/)?.[1] }}",
+              "paginationCompleteWhen": "other",
+              "completeExpression": "={{ !/<[^>]+>; rel=\"next\"/.test($response.headers.link || '') }}"
+            }
+          }
+        },
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "={{ 'repo:' + $('Define reporting window').first().json.repository + ' is:issue is:closed closed:' + $('Define reporting window').first().json.range }}"
+            },
+            {
+              "name": "per_page",
+              "value": "100"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Find opened PRs",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "executeOnce": true,
+      "position": [
+        950,
+        0
+      ],
+      "id": "d4c62d45-b7e1-4147-ac5c-6e9ca7edce6d",
+      "parameters": {
+        "url": "https://api.github.com/search/issues",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            }
+          ]
+        },
+        "options": {
+          "pagination": {
+            "pagination": {
+              "paginationMode": "responseContainsNextURL",
+              "nextURL": "={{ ($response.headers.link || '').match(/<([^>]+)>; rel=\"next\"/)?.[1] }}",
+              "paginationCompleteWhen": "other",
+              "completeExpression": "={{ !/<[^>]+>; rel=\"next\"/.test($response.headers.link || '') }}"
+            }
+          }
+        },
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "={{ 'repo:' + $('Define reporting window').first().json.repository + ' is:pr created:' + $('Define reporting window').first().json.range }}"
+            },
+            {
+              "name": "per_page",
+              "value": "100"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Find merged PRs",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "executeOnce": true,
+      "position": [
+        1180,
+        0
+      ],
+      "id": "afa309be-61d8-4f15-aa37-6cec44a64380",
+      "parameters": {
+        "url": "https://api.github.com/search/issues",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            }
+          ]
+        },
+        "options": {
+          "pagination": {
+            "pagination": {
+              "paginationMode": "responseContainsNextURL",
+              "nextURL": "={{ ($response.headers.link || '').match(/<([^>]+)>; rel=\"next\"/)?.[1] }}",
+              "paginationCompleteWhen": "other",
+              "completeExpression": "={{ !/<[^>]+>; rel=\"next\"/.test($response.headers.link || '') }}"
+            }
+          }
+        },
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "={{ 'repo:' + $('Define reporting window').first().json.repository + ' is:pr is:merged merged:' + $('Define reporting window').first().json.range }}"
+            },
+            {
+              "name": "per_page",
+              "value": "100"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Group by issue type and author",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1410,
+        0
+      ],
+      "id": "0f1f7938-285a-41b0-a8c8-6bcf716871d9",
+      "parameters": {
+        "jsCode": "const period = $('Define reporting window').first().json;\nconst searches = [\n  ['openedIssues', 'Find opened issues'], ['closedIssues', 'Find closed issues'],\n  ['openedPRs', 'Find opened PRs'], ['mergedPRs', 'Find merged PRs'],\n];\nconst types = ['bug', 'task', 'feature', 'needs-triage', 'unclassified'];\nconst totals = {};\nconst byType = Object.fromEntries(types.map(type => [type, { openedIssues: 0, closedIssues: 0 }]));\nconst authors = new Map();\n\nfor (const [metric, node] of searches) {\n  const pages = $(node).all().map(({ json }) => json.body ?? json);\n  const items = pages.flatMap(page => page.items ?? []);\n  const expected = pages[0]?.total_count;\n  if (!Number.isInteger(expected) || pages.some(page => page.incomplete_results) || items.length !== expected) {\n    throw new Error(`Incomplete GitHub search for ${metric}: received ${items.length}, expected ${expected}`);\n  }\n  totals[metric] = items.length;\n  for (const item of items) {\n    const author = item.user?.login ?? '(unknown)';\n    if (!authors.has(author)) {\n      authors.set(author, Object.fromEntries(searches.map(([key]) => [key, 0])));\n    }\n    authors.get(author)[metric]++;\n    if (metric.endsWith('Issues')) {\n      const labels = new Set((item.labels ?? []).map(label => label.name));\n      const type = ['needs-triage', 'bug', 'task', 'feature'].find(name => labels.has(name)) ?? 'unclassified';\n      byType[type][metric]++;\n    }\n  }\n}\n\nconst byAuthor = [...authors].sort(([a], [b]) => a.localeCompare(b))\n  .map(([author, counts]) => ({ author, ...counts }));\nreturn [{ json: { ...period, stats: { totals, byType, byAuthor } } }];"
+      }
+    },
+    {
+      "name": "Read previous week",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1650,
+        0
+      ],
+      "id": "c5358e49-574a-484c-9e0d-51bcb71e0be0",
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "practice_07_2_weekly_stats"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "week_start",
+              "condition": "eq",
+              "keyValue": "={{ $json.previousWeek }}"
+            }
+          ]
+        },
+        "limit": 1
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "name": "Calculate week-over-week delta",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1890,
+        0
+      ],
+      "id": "95c32164-d4ae-4f42-971b-5e0b6ab99ffd",
+      "parameters": {
+        "jsCode": "const period = $('Group by issue type and author').first().json;\nconst row = $input.first().json;\nconst previous = row.stats_json ? JSON.parse(row.stats_json) : null;\n\nconst subtract = (current, baseline) => Object.fromEntries(Object.keys(current)\n  .map(key => [key, baseline ? current[key] - (baseline[key] ?? 0) : null]));\nconst byType = Object.fromEntries(Object.entries(period.stats.byType)\n  .map(([type, counts]) => [type, subtract(counts, previous ? (previous.byType[type] ?? {}) : null)]));\nconst delta = { totals: subtract(period.stats.totals, previous?.totals ?? null), byType };\nreturn [{ json: { ...period, delta, hasBaseline: previous !== null,\n  baselineIsFixture: row.source === 'test-fixture' } }];"
+      }
+    },
+    {
+      "name": "Save weekly statistics",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        2130,
+        0
+      ],
+      "id": "a6a53773-7e37-4ccf-8351-197cc6cd7a76",
+      "parameters": {
+        "resource": "row",
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "practice_07_2_weekly_stats"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "week_start",
+              "condition": "eq",
+              "keyValue": "={{ $json.weekStart }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "week_start": "={{ $json.weekStart }}",
+            "stats_json": "={{ JSON.stringify($json.stats) }}",
+            "source": "={{ $json.partial ? 'partial-preview' : 'github' }}"
+          },
+          "schema": [
+            {
+              "id": "week_start",
+              "displayName": "week_start",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "stats_json",
+              "displayName": "stats_json",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "source",
+              "displayName": "source",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "AI weekly note",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        2370,
+        0
+      ],
+      "id": "d6ded717-5b6c-49ef-8a1a-8b5c01faed0e",
+      "parameters": {
+        "promptType": "define",
+        "text": "=Дай краткую аннотацию на русском, 2–3 предложения. Опиши заметные изменения в статистике GitHub только по этим данным. Не придумывай причины. Если данных прошлой недели нет, скажи об этом. Если неделя неполная или прошлые данные тестовые, явно обозначь это. Формат обычный текст, без Markdown.\n{{ JSON.stringify({ stats: $('Calculate week-over-week delta').first().json.stats, delta: $('Calculate week-over-week delta').first().json.delta, hasBaseline: $('Calculate week-over-week delta').first().json.hasBaseline, baselineIsFixture: $('Calculate week-over-week delta').first().json.baselineIsFixture, partial: $('Calculate week-over-week delta').first().json.partial }) }}"
+      }
+    },
+    {
+      "name": "Weekly note model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        2380,
+        260
+      ],
+      "id": "4d904fc4-32c9-40b2-9e31-8c36d447289e",
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "openai/gpt-5.2"
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Render HTML report",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2630,
+        0
+      ],
+      "id": "354397a9-dfbf-4d52-8544-be5ef2607c43",
+      "parameters": {
+        "jsCode": "const report = $('Calculate week-over-week delta').first().json;\nconst summary = $input.first().json.text ?? $input.first().json.output;\nif (typeof summary !== 'string' || !summary.trim()) throw new Error('Missing AI weekly note');\nconst escape = value => String(value).replace(/[&<>\"']/g, char =>\n  ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' })[char]);\nconst fmtDelta = value => value == null ? '—' : value > 0 ? `+${value}` : String(value);\nconst metricNames = {\n  openedIssues: 'Открытые Issues', closedIssues: 'Закрытые Issues',\n  openedPRs: 'Открытые PR', mergedPRs: 'Слитые PR',\n};\nconst table = (headers, rows) =>\n  `<table style=\"border-collapse:collapse\" cellpadding=\"8\" border=\"1\"><thead><tr style=\"background:#edf1f7\">${headers.map(h => `<th>${escape(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(row => `<tr>${row.map(cell => `<td>${escape(cell)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;\nconst overview = Object.entries(report.stats.totals)\n  .map(([key, count]) => [metricNames[key], count, fmtDelta(report.delta.totals[key])]);\nconst types = Object.entries(report.stats.byType).map(([type, counts]) =>\n  [type, counts.openedIssues, fmtDelta(report.delta.byType[type].openedIssues),\n    counts.closedIssues, fmtDelta(report.delta.byType[type].closedIssues)]);\nconst authors = report.stats.byAuthor.map(author =>\n  [author.author, author.openedIssues, author.closedIssues, author.openedPRs, author.mergedPRs]);\nconst dates = `${report.weekStart} — ${report.periodEnd}`;\nconst subject = `${report.isPreview ? '[Тест] ' : ''}GitHub за неделю · ${report.repository} · ${dates}`;\nconst notices = [\n  report.partial ? 'Данные за текущую неделю неполные.' : '',\n  report.baselineIsFixture ? 'Данные прошлой недели тестовые.' : '',\n  !report.hasBaseline ? 'В таблице ещё нет прошлой недели, поэтому Δ не рассчитана.' : '',\n].filter(Boolean).map(note => `<p>${escape(note)}</p>`).join('');\nconst html = `<div style=\"font:15px Arial,sans-serif;color:#14243b\"><h1>GitHub за неделю</h1>\n<p>${escape(report.repository)} · ${escape(dates)} · Москва</p>${notices}\n<h2>Итоги</h2>${table(['Показатель', 'Количество', 'Δ к прошлой неделе'], overview)}\n<h2>Issues по типам</h2>${table(['Тип', 'Открыто', 'Δ', 'Закрыто', 'Δ'], types)}\n<h2>По авторам</h2>${authors.length\n    ? table(['Автор', 'Открытые Issues', 'Закрытые Issues', 'Открытые PR', 'Слитые PR'], authors)\n    : '<p>За период активности не найдено.</p>'}\n<h2>AI-комментарий недели</h2><p>${escape(summary.trim())}</p></div>`;\nreturn [{ json: { subject, html } }];"
+      }
+    },
+    {
+      "name": "Send Gmail HTML report",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2880,
+        0
+      ],
+      "id": "81af4a18-332f-429b-bf6a-e29412df11db",
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "",
+        "subject": "={{ $json.subject }}",
+        "emailType": "html",
+        "message": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": false
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Monday 09:00 MSK": {
+      "main": [
+        [
+          {
+            "node": "Define reporting window",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manual test": {
+      "main": [
+        [
+          {
+            "node": "Define reporting window",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Define reporting window": {
+      "main": [
+        [
+          {
+            "node": "Find opened issues",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find opened issues": {
+      "main": [
+        [
+          {
+            "node": "Find closed issues",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find closed issues": {
+      "main": [
+        [
+          {
+            "node": "Find opened PRs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find opened PRs": {
+      "main": [
+        [
+          {
+            "node": "Find merged PRs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find merged PRs": {
+      "main": [
+        [
+          {
+            "node": "Group by issue type and author",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Group by issue type and author": {
+      "main": [
+        [
+          {
+            "node": "Read previous week",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read previous week": {
+      "main": [
+        [
+          {
+            "node": "Calculate week-over-week delta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calculate week-over-week delta": {
+      "main": [
+        [
+          {
+            "node": "Save weekly statistics",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save weekly statistics": {
+      "main": [
+        [
+          {
+            "node": "AI weekly note",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI weekly note": {
+      "main": [
+        [
+          {
+            "node": "Render HTML report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Render HTML report": {
+      "main": [
+        [
+          {
+            "node": "Send Gmail HTML report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Weekly note model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI weekly note",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Moscow"
+  }
+}

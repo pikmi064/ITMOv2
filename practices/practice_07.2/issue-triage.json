@@ -1,0 +1,445 @@
+{
+  "name": "Практика 7.2 — разметка GitHub Issues",
+  "nodes": [
+    {
+      "name": "GitHub Issues trigger",
+      "type": "n8n-nodes-base.githubTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "15d4b41d-be8e-4dce-a875-08143ea76934",
+      "parameters": {
+        "owner": {
+          "__rl": true,
+          "mode": "name",
+          "value": "pikmi064"
+        },
+        "repository": {
+          "__rl": true,
+          "mode": "name",
+          "value": "ITMOv2"
+        },
+        "events": [
+          "issues"
+        ],
+        "options": {}
+      },
+      "webhookId": "7f3873b2-99e8-4f38-88c3-64671b2fae15"
+    },
+    {
+      "name": "Filter newly opened issues",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ],
+      "id": "8e674ba4-e905-4db1-8e90-bb1ec3488258",
+      "parameters": {
+        "jsCode": "const { body } = $input.first().json;\nif (body?.action !== 'opened' || !body.issue || body.issue.pull_request) return [];\n\nconst issue = body.issue;\nconst [owner, repository] = body.repository.full_name.split('/');\nreturn [{ json: {\n  issueId: String(issue.id),\n  issueUrl: `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repository)}/issues/${issue.number}`,\n  author: issue.user?.login ?? '',\n  createdAt: issue.created_at,\n  authorAssociation: issue.author_association,\n  title: issue.title,\n  body: issue.body ?? '',\n} }];"
+      }
+    },
+    {
+      "name": "Skip already classified issue",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        480,
+        0
+      ],
+      "id": "593d27fc-e6d3-484d-bb34-04d42e8be510",
+      "parameters": {
+        "resource": "row",
+        "operation": "rowNotExists",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "practice_07_2_processed_issues"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "issue_id",
+              "condition": "eq",
+              "keyValue": "={{ $json.issueId }}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Execute classifier sub-workflow",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        720,
+        0
+      ],
+      "id": "41d81bb5-54e6-41a4-bc81-09d426408664",
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "vnBHmkuesckRCzC9"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "title": "={{ $json.title }}",
+            "body": "={{ $json.body }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "title",
+              "displayName": "title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "body",
+              "displayName": "body",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            }
+          ],
+          "attemptToConvertTypes": false
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "name": "Apply confidence threshold",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        0
+      ],
+      "id": "a654e670-34ed-4ca1-bdea-58f4ea9c908c",
+      "parameters": {
+        "jsCode": "const issue = $('Filter newly opened issues').first().json;\nconst { type, confidence } = $input.first().json;\nconst label = ['bug', 'task', 'feature'].includes(type) &&\n  typeof confidence === 'number' && confidence >= 0.8 && confidence <= 1\n    ? type : 'needs-triage';\nconst labels = [label];\nif (issue.authorAssociation === 'NONE') labels.push('first-time-contributor');\nreturn [{ json: { type, confidence, label, labels } }];"
+      }
+    },
+    {
+      "name": "Switch by issue label",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        1200,
+        0
+      ],
+      "id": "cf9db802-2b62-46e6-988a-f290d76f439b",
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "868c7215-555d-41f6-874b-652b03655df4",
+                    "leftValue": "={{ $json.label }}",
+                    "rightValue": "bug",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "bug"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "11bc80a7-1dc5-45ff-8375-5052e7c85ab5",
+                    "leftValue": "={{ $json.label }}",
+                    "rightValue": "task",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "task"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "2deff5b7-a688-4e89-9314-6f7a93811037",
+                    "leftValue": "={{ $json.label }}",
+                    "rightValue": "feature",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "feature"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "21d8bc68-fdac-40ee-9840-a2217752992d",
+                    "leftValue": "={{ $json.label }}",
+                    "rightValue": "needs-triage",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "needs-triage"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Add labels in GitHub",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1450,
+        0
+      ],
+      "id": "e89f26d5-800d-416e-bccf-0dedcf69b58c",
+      "parameters": {
+        "url": "={{ $('Filter newly opened issues').first().json.issueUrl + '/labels' }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            }
+          ]
+        },
+        "options": {},
+        "method": "POST",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { labels: $json.labels } }}"
+      }
+    },
+    {
+      "name": "Record processed issue",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1700,
+        0
+      ],
+      "id": "18b8954c-6ebd-4e52-8d9b-22de740fa2f0",
+      "parameters": {
+        "resource": "row",
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "practice_07_2_processed_issues"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "issue_id",
+              "condition": "eq",
+              "keyValue": "={{ $('Filter newly opened issues').first().json.issueId }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "issue_id": "={{ $('Filter newly opened issues').first().json.issueId }}",
+            "author": "={{ $('Filter newly opened issues').first().json.author }}",
+            "created_at": "={{ $('Filter newly opened issues').first().json.createdAt }}"
+          },
+          "schema": [
+            {
+              "id": "issue_id",
+              "displayName": "issue_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "author",
+              "displayName": "author",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "GitHub Issues trigger": {
+      "main": [
+        [
+          {
+            "node": "Filter newly opened issues",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter newly opened issues": {
+      "main": [
+        [
+          {
+            "node": "Skip already classified issue",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Skip already classified issue": {
+      "main": [
+        [
+          {
+            "node": "Execute classifier sub-workflow",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute classifier sub-workflow": {
+      "main": [
+        [
+          {
+            "node": "Apply confidence threshold",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Apply confidence threshold": {
+      "main": [
+        [
+          {
+            "node": "Switch by issue label",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch by issue label": {
+      "main": [
+        [
+          {
+            "node": "Add labels in GitHub",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Add labels in GitHub",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Add labels in GitHub",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Add labels in GitHub",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add labels in GitHub": {
+      "main": [
+        [
+          {
+            "node": "Record processed issue",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
