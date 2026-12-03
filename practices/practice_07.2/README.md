@@ -43,6 +43,21 @@
 
 Наличие ноды в сценарии само по себе не подтверждает её работу — приложите подтверждения реальных запусков.
 
+## Результаты в `pikmi064/ITMOv2`
+
+| Сценарий | Экспорт | Подтверждение |
+|---|---|---|
+| Разметка GitHub Issues | [`issue-triage.json`](issue-triage.json) | [#10: `bug`](https://github.com/pikmi064/ITMOv2/issues/10), [#11: `task`](https://github.com/pikmi064/ITMOv2/issues/11), [#12: `needs-triage` без комментария](https://github.com/pikmi064/ITMOv2/issues/12), [#13: `feature`](https://github.com/pikmi064/ITMOv2/issues/13). После публикации вебхука оба новых Issue размечены автоматически: [запуск №10073](https://n8n-itmo.cyrweb.ru/workflow/gMpauofRVOOvZVnm/executions/10073), [запуск №10076](https://n8n-itmo.cyrweb.ru/workflow/gMpauofRVOOvZVnm/executions/10076). [Запуск №10071: повторный Issue пропущен](evidence/05-triage-deduplication.png) |
+| Классификатор | [`classifier.json`](classifier.json) | [Запуск дочернего сценария №10070](evidence/06-classifier-subworkflow.png), [пример ответа `bug`, `confidence: 0.9`](evidence/02-classifier-model-response.png) |
+| Еженедельный отчёт | [`weekly-report.json`](weekly-report.json) | [Запросы и обработка отчёта](evidence/01-weekly-queries-and-report.png), [прогон с Δ](evidence/03-weekly-delta-execution.png), [таблица за две недели](evidence/04-weekly-data-table.png), [отправка №10082](https://n8n-itmo.cyrweb.ru/workflow/g8q6NaHjMe7z6cMH/executions/10082), [письмо во входящих Gmail с Δ](evidence/07-gmail-inbox.png), [AI-комментарий в письме](evidence/08-gmail-ai-comment.png) |
+
+### Настройка после импорта
+
+1. Импортируйте все три JSON в один проект n8n. В `Classifier model` и `Weekly note model` выберите OpenAI-совместимые credentials. В `Execute classifier sub-workflow` выберите импортированный классификатор: в JSON указан ID на исходном сервере.
+2. Создайте Data Table `practice_07_2_processed_issues` со строковыми колонками `issue_id`, `author`, `created_at` и `practice_07_2_weekly_stats` со строковыми колонками `week_start`, `stats_json`, `source`.
+3. Выберите GitHub credentials во всех узлах GitHub. Для `GitHub Issues trigger` нужны права на создание вебхука, для `Add labels in GitHub` — на запись в Issues. После публикации workflow проверьте подписку на `issues` и откройте новые тестовые Issues для веток `feature` и `needs-triage`. У `needs-triage` комментария быть не должно. Переоткрытие старого Issue не подходит: фильтр пропускает только `opened`.
+4. В `Send Gmail HTML report` подключите Gmail OAuth2 со scope `https://www.googleapis.com/auth/gmail.send` и укажите адрес получателя. Запустите `Manual test` и проверьте входящее HTML-письмо. Для регулярной отправки опубликуйте workflow: расписание — понедельник, 09:00 по Москве. У внешнего OAuth-приложения Google в статусе `Testing` разрешение Gmail истекает через 7 дней; для следующего запуска после истечения подключите аккаунт заново.
+
 ## Оценка, 16 баллов
 
 Каждый критерий бинарный: баллы начисляются целиком, если критерий выполнен и подтверждён реальным запуском, иначе — 0. Критерии проверяются по порядку: баллы за следующий критерий начисляются, только если засчитаны все предыдущие.
@@ -66,6 +81,3 @@
 Таким образом полностью автоматизировать разбор bug-ов в проекте.
 
 Набор инструментов для решения задачи, как и референсное решение, не определены. Вы можете самостоятельно их определить, но при условии того, что n8n является ядром автоматизации
-
-
-
