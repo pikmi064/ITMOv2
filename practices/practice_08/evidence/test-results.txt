@@ -1,0 +1,22 @@
+
+> posle-pary-practice-08@1.0.0 test
+> playwright test
+
+[WebServer] 127.0.0.1 - - [03/Dec/2026 13:12:29] "GET /api/tasks HTTP/1.1" 200 -
+
+Running 9 tests using 2 workers
+
+[WebServer] 127.0.0.1 - - [03/Dec/2026 13:12:32] "GET /api/tasks HTTP/1.1" 200 -
+  ✓  1 tests/tracker.spec.js:6:1 › пустой список и поля формы видны (287ms)
+[WebServer] 127.0.0.1 - - [03/Dec/2026 13:12:32] "POST /api/tasks HTTP/1.1" 201 -
+  ✓  3 tests/tracker.spec.js:18:1 › валидация: пустое название, пробелы и превышение длины не отправляются (443ms)
+[WebServer] 127.0.0.1 - - [03/Dec/2026 13:12:32] "GET /api/tasks HTTP/1.1" 200 -
+  ✓  2 tests/demo.spec.js:11:1 › реальный API практики 4: создать задачу и прочитать её из SQLite после перезагрузки (831ms)
+  ✓  4 tests/tracker.spec.js:47:1 › добавление задачи: ввод, отправка, карточка и очистка формы (323ms)
+  ✓  5 tests/tracker.spec.js:70:1 › ожидающий POST блокирует повторные клики, Enter и событие отправки (280ms)
+  ✓  6 tests/tracker.spec.js:98:1 › ошибка сохранения оставляет введённое и позволяет повторить запрос (381ms)
+  ✓  7 tests/tracker.spec.js:126:1 › загрузка списка, ошибка GET и восстановление списка (289ms)
+  ✓  8 tests/tracker.spec.js:147:1 › на экране 360 px весь сценарий проходит с клавиатуры и видимым фокусом (288ms)
+  ✓  9 tests/tracker.spec.js:169:1 › сохранение до завершения GET не теряет новую запись (280ms)
+
+  9 passed (5.5s)
