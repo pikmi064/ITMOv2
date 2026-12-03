@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1090" viewBox="0 0 1200 1090" role="img" aria-labelledby="title desc">
+  <title id="title">После пары — макет сценария добавления задачи</title>
+  <desc id="desc">Основной экран с пустым списком, варианты заполнения и сохранения, успешное создание и ошибка с возможностью повторить.</desc>
+  <defs>
+    <style>
+      text{font-family:system-ui,sans-serif;fill:#241b35} .label{font-size:14px;font-weight:700;letter-spacing:1px} .body{font-size:15px;fill:#594d69} .heading{font-size:23px;font-weight:750} .white{fill:#fff} .muted{fill:#594d69}
+    </style>
+    <g id="mini-form">
+      <text x="0" y="0" class="heading">Новая задача</text>
+      <rect y="24" width="460" height="45" rx="9" fill="white" stroke="#a99fb7"/>
+      <text x="14" y="51" class="body">Сдать лабораторную</text>
+      <rect y="81" width="222" height="42" rx="9" fill="white" stroke="#a99fb7"/>
+      <rect x="238" y="81" width="222" height="42" rx="9" fill="white" stroke="#a99fb7"/>
+      <text x="14" y="108" class="body">Алгоритмы</text>
+      <text x="252" y="108" class="body">15.12.2026</text>
+    </g>
+  </defs>
+  <rect width="1200" height="1090" fill="#eeeaf3"/>
+  <text x="48" y="50" font-size="30" font-weight="750">После пары / макет сценария</text>
+  <text x="48" y="80" class="body">От нового задания до записи в списке · 5 состояний одного сценария</text>
+  <rect x="48" y="106" width="1104" height="431" rx="22" fill="#f8f6fb"/>
+  <path d="M70 106h1060a22 22 0 0 1 22 22v136H48V128a22 22 0 0 1 22-22" fill="#281a40"/>
+  <rect x="88" y="132" width="30" height="30" rx="9" fill="#d9c8ff"/>
+  <path d="m96 147 5 5 9-10" fill="none" stroke="#281a40" stroke-width="2.5"/>
+  <text x="130" y="153" class="label white">ПОСЛЕ ПАРЫ</text>
+  <text x="88" y="211" font-size="38" font-weight="750" class="white">Учебные задачи</text>
+  <text x="88" y="240" font-size="16" fill="#eee4ff" style="fill:#eee4ff">Запиши, что нужно сделать, и держи дедлайны под рукой.</text>
+  <rect x="88" y="287" width="408" height="224" rx="16" fill="white" stroke="#e3daed"/>
+  <rect x="520" y="287" width="592" height="224" rx="16" fill="white" stroke="#e3daed"/>
+  <text x="111" y="325" class="heading">Новая задача</text>
+  <rect x="111" y="354" width="361" height="43" rx="9" fill="white" stroke="#a99fb7"/>
+  <text x="124" y="381" class="body">Название задачи *</text>
+  <rect x="111" y="408" width="175" height="42" rx="9" fill="white" stroke="#a99fb7"/>
+  <rect x="298" y="408" width="174" height="42" rx="9" fill="white" stroke="#a99fb7"/>
+  <text x="124" y="434" class="body">Предмет</text>
+  <text x="311" y="434" class="body">Срок</text>
+  <rect x="111" y="465" width="129" height="32" rx="8" fill="#572a9e"/>
+  <text x="128" y="486" class="white" font-size="14" font-weight="700">+ Добавить</text>
+  <text x="544" y="325" class="heading">Список задач</text>
+  <rect x="544" y="352" width="544" height="132" rx="12" fill="#f5effb" stroke="#cfc0df" stroke-dasharray="5 4"/>
+  <text x="816" y="412" text-anchor="middle" font-size="17" font-weight="700">Пока задач нет</text>
+  <text x="816" y="438" text-anchor="middle" class="body">Добавь первую задачу через форму.</text>
+  <g transform="translate(48 561)">
+    <rect width="540" height="223" rx="16" fill="white"/>
+    <text x="24" y="31" class="label">02 · ВВОД</text>
+    <use href="#mini-form" x="24" y="63"/>
+    <text x="24" y="209" class="body">Действие: «Добавить»</text>
+  </g>
+  <g transform="translate(612 561)">
+    <rect width="540" height="223" rx="16" fill="white"/>
+    <text x="24" y="31" class="label">03 · СОХРАНЕНИЕ</text>
+    <use href="#mini-form" x="24" y="63"/>
+    <text x="24" y="209" class="body">◌ Сохраняем… · повторная отправка заблокирована</text>
+  </g>
+  <g transform="translate(48 808)">
+    <rect width="540" height="234" rx="16" fill="white"/>
+    <text x="24" y="32" class="label">04 · ЗАДАЧА В СПИСКЕ</text>
+    <rect x="24" y="54" width="492" height="43" rx="8" fill="#e4f4e9"/>
+    <text x="40" y="81" font-size="15">✓ Задача добавлена.</text>
+    <rect x="24" y="111" width="492" height="84" rx="12" fill="#f8f6fb" stroke="#e3daed"/>
+    <text x="40" y="144" font-size="17" font-weight="700">Сдать лабораторную</text>
+    <text x="40" y="172" class="body">Алгоритмы · Срок: 15.12.2026</text>
+    <text x="24" y="219" class="body">Поля формы очищаются.</text>
+  </g>
+  <g transform="translate(612 808)">
+    <rect width="540" height="234" rx="16" fill="white"/>
+    <text x="24" y="32" class="label">05 · ОШИБКА СОХРАНЕНИЯ</text>
+    <rect x="24" y="54" width="492" height="43" rx="8" fill="#fbe9eb"/>
+    <text x="40" y="81" font-size="15">Не удалось сохранить задачу. Повтори попытку.</text>
+    <rect x="24" y="111" width="492" height="43" rx="9" fill="white" stroke="#a99fb7"/>
+    <text x="40" y="138" class="body">Сдать лабораторную</text>
+    <rect x="24" y="165" width="174" height="36" rx="8" fill="#572a9e"/>
+    <text x="40" y="188" class="white" font-size="14" font-weight="700">Повторить попытку</text>
+    <text x="218" y="188" class="body">Ввод сохраняется.</text>
+  </g>
+</svg>

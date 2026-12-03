@@ -1,0 +1,71 @@
+Проверка чувствительности теста: временно удалён видимый Alert ошибки POST.
+Команда: npm test -- tests/tracker.spec.js -g ошибка сохранения
+
+=== Alert удалён, код завершения 1 ===
+
+> posle-pary-practice-08@1.0.0 test
+> playwright test tests/tracker.spec.js -g ошибка сохранения
+
+
+Running 1 test using 1 worker
+
+  ✘  1 tests/tracker.spec.js:98:1 › ошибка сохранения оставляет введённое и позволяет повторить запрос (5.4s)
+
+
+  1) tests/tracker.spec.js:98:1 › ошибка сохранения оставляет введённое и позволяет повторить запрос
+
+    Error: expect(locator).toContainText(expected) failed
+
+    Locator: getByRole('alert')
+    Expected substring: "Не удалось сохранить задачу"
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toContainText" getByRole('alert') with timeout 5000ms
+      - waiting for getByRole('alert')
+
+
+      113 |   await page.getByRole('button', { name: 'Добавить задачу' }).click();
+      114 |
+    > 115 |   await expect(page.getByRole('alert')).toContainText('Не удалось сохранить задачу');
+          |                                         ^
+      116 |   await expect(title).toHaveValue(` ${created.title} `);
+      117 |   await expect(subject).toHaveValue(created.subject);
+      118 |   await expect(deadline).toHaveValue(created.deadline);
+        at /Users/danil/ITMOv2/practices/practice_08/tests/tracker.spec.js:115:41
+
+    Error Context: test-results/tracker-ошибка-сохранения--4feab--позволяет-повторить-запрос/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/tracker-ошибка-сохранения--4feab--позволяет-повторить-запрос/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/tracker-ошибка-сохранения--4feab--позволяет-повторить-запрос/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    tests/tracker.spec.js:98:1 › ошибка сохранения оставляет введённое и позволяет повторить запрос
+[WebServer] 127.0.0.1 - - [03/Dec/2026 13:12:47] "GET /api/tasks HTTP/1.1" 200 -
+[WebServer] (node:82983) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+(node:82985) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+=== Alert восстановлен, код завершения 0 ===
+
+> posle-pary-practice-08@1.0.0 test
+> playwright test tests/tracker.spec.js -g ошибка сохранения
+
+
+Running 1 test using 1 worker
+
+  ✓  1 tests/tracker.spec.js:98:1 › ошибка сохранения оставляет введённое и позволяет повторить запрос (428ms)
+
+  1 passed (1.2s)
+[WebServer] 127.0.0.1 - - [03/Dec/2026 13:12:53] "GET /api/tasks HTTP/1.1" 200 -
+[WebServer] (node:83124) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+(node:83126) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
